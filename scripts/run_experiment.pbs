@@ -1,0 +1,19 @@
+#!/bin/bash
+#PBS -N QuantumDRL
+#PBS -l select=1:ncpus=24:mem=96gb:ngpus=1
+#PBS -l walltime=24:00:00
+#PBS -q k20
+#PBS -j oe
+#PBS -o results/experiment.log
+
+# 1. Environment Setup
+cd $PBS_O_WORKDIR
+module load anaconda3/5.2.0
+source activate quantum_rl
+
+# 2. Install Dependencies
+# (This should be done once manually before submitting jobs)
+# pip install -r requirements.txt
+
+# 3. Run the Experiment
+python3 main.py --config configs/experiment_config.yaml

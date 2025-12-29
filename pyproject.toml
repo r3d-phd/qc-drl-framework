@@ -1,0 +1,31 @@
+[project]
+name = "qc-drl-framework"
+version = "0.1.0"
+description = "A DRL framework for quantum control using CSAC and SRCPO."
+authors = [{name = "Manus AI"}]
+requires-python = ">=3.10"
+
+[tool.uv]
+# This section is for uv configuration
+
+[tool.uv.sources]
+# Define custom package sources if needed
+
+[tool.uv.scripts]
+# Define custom scripts
+start = "python main.py"
+
+[tool.uv.dependencies]
+# Core dependencies
+torch = "*"
+torchvision = "*"
+torchaudio = "*"
+qutip = "*"
+gymnasium = "*"
+pyyaml = "*"
+
+[tool.uv.dev-dependencies]
+# Development dependencies
+jupyter = "*"
+matplotlib = "*"
+seaborn = "*"

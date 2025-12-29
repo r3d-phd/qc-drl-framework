@@ -1,0 +1,14 @@
+# Local configuration for RTX 2070
+
+environment:
+  device: "cuda"
+  mixed_precision: true
+
+experiment:
+  name: "local_dev_test"
+  qubits: 3
+  episodes: 1000
+  batch_size: 128
+
+agent:
+  replay_buffer_size: 100000
