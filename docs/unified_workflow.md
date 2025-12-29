@@ -1,250 +1,150 @@
-# Unified Development Workflow: RTX 2070 + Aziz Supercomputer
+# Unified GitHub-Centric Workflow: RTX 2070 + Aziz Supercomputer
 
-This document describes the integrated workflow for developing and running experiments using your local RTX 2070 GPU and the Aziz Supercomputer, with `uv` as the package manager.
+This document describes the integrated, GitHub-centric workflow for developing, running experiments, and recording results using your local RTX 2070 GPU and the Aziz Supercomputer.
 
 ---
 
 ## Overview
 
-The workflow is designed to maximize productivity by using the right hardware for the right task:
+The workflow is designed around a central GitHub repository, which acts as the single source of truth for code and a repository for experiment results.
 
-| Task | Hardware | Config File |
-|:---|:---|:---|
-| Code development & debugging | RTX 2070 (Local) | `configs/local_config.yaml` |
-| Quick sanity checks (1-3 qubits) | RTX 2070 (Local) | `configs/local_config.yaml` |
-| Full-scale training (5+ qubits) | Aziz Supercomputer | `configs/experiment_config.yaml` |
-| Hyperparameter sweeps | Aziz Supercomputer | `configs/experiment_config.yaml` |
-| Publication-ready experiments | Aziz Supercomputer | `configs/experiment_config.yaml` |
+| Task | Hardware | Config File | Feedback Mechanism |
+|:---|:---|:---|:---|
+| Code development & debugging | RTX 2070 (Local) | `configs/local_config.yaml` | Manual `git push` |
+| Quick sanity checks (1-3 qubits) | RTX 2070 (Local) | `configs/local_config.yaml` | Automated `git push` to new branch |
+| Full-scale training (5+ qubits) | Aziz Supercomputer | `configs/experiment_config.yaml` | Automated `git push` to new branch |
 
 ---
 
 ## 1. Environment Setup with `uv`
 
-`uv` is a fast, Rust-based Python package manager that provides superior dependency resolution and reproducibility. [1]
-
 ### Install `uv` (One-Time)
 
 ```bash
-# Linux/macOS
 curl -LsSf https://astral.sh/uv/install.sh | sh
-
-# Or with pip
-pip install uv
 ```
 
-### Create Project Environment
+### Clone and Setup Project
 
 ```bash
+# Clone the repository
+git clone https://github.com/r3d-phd/qc-drl-framework.git
 cd qc-drl-framework
 
-# Create virtual environment
+# Create and activate virtual environment
 uv venv
+source .venv/bin/activate
 
-# Activate it
-source .venv/bin/activate  # Linux/macOS
-# .venv\Scripts\activate   # Windows
-
-# Install dependencies from pyproject.toml
+# Install dependencies
 uv pip install -e .
 ```
 
-### Key `uv` Commands
-
-| Command | Description |
-|:---|:---|
-| `uv venv` | Create a new virtual environment |
-| `uv pip install <pkg>` | Install a package |
-| `uv pip install -e .` | Install project in editable mode |
-| `uv pip compile pyproject.toml -o requirements.txt` | Generate locked requirements |
-| `uv pip sync requirements.txt` | Sync environment to exact versions |
-| `uv pip list` | List installed packages |
-
 ---
 
-## 2. Local Development (RTX 2070)
+## 2. Development and Experimentation Cycle
 
-### Configuration: `configs/local_config.yaml`
+### Step 1: Pull Latest Changes
 
-```yaml
-hardware:
-  device: "cuda"
-  mixed_precision: true
-
-experiment:
-  name: "local_dev_test"
-  qubits: 3
-  episodes: 1000
-  batch_size: 128
-
-agent:
-  replay_buffer_size: 100000
-```
-
-### Running Locally
+Before starting work, always pull the latest changes from the `main` branch:
 
 ```bash
-# Activate environment
-source .venv/bin/activate
-
-# Run with local config
-python main.py --config configs/local_config.yaml
-```
-
-### Best Practices for Local Development
-
-1. **Use smaller system sizes** (2-3 qubits) for faster iteration.
-2. **Enable mixed precision** for 2x speedup and lower VRAM usage.
-3. **Reduce episode count** for quick sanity checks.
-4. **Monitor GPU usage** with `nvidia-smi`.
-
----
-
-## 3. Full-Scale Training (Aziz Supercomputer)
-
-### Configuration: `configs/experiment_config.yaml`
-
-```yaml
-hardware:
-  device: "cuda"
-  mixed_precision: true
-
-env:
-  n_qubits: 5
-
-training:
-  batch_size: 512
-  num_episodes: 50000
-```
-
-### Submitting Jobs to Aziz
-
-1. **Connect to VPN:**
-   ```bash
-   # Use Cisco AnyConnect
-   # Server: vpn.kau.edu.sa
-   ```
-
-2. **SSH into Aziz:**
-   ```bash
-   ssh your_username@10.113.16.6
-   ```
-
-3. **Navigate to project:**
-   ```bash
-   cd qc-drl-framework
-   source .venv/bin/activate
-   ```
-
-4. **Submit job:**
-   ```bash
-   qsub scripts/run_experiment.pbs
-   ```
-
-5. **Monitor job:**
-   ```bash
-   qstat -u your_username
-   ```
-
-### PBS Script (`scripts/run_experiment.pbs`)
-
-```bash
-#!/bin/bash
-#PBS -N QRL_CSAC_SRCPO
-#PBS -l select=1:ncpus=8:mem=64gb:ngpus=1
-#PBS -l walltime=48:00:00
-#PBS -q gpu
-#PBS -j oe
-
-module load cuda/11.8
-
-cd $PBS_O_WORKDIR
-source .venv/bin/activate
-
-python main.py --config configs/experiment_config.yaml
-```
-
----
-
-## 4. Workflow Diagram
-
-```
-┌─────────────────────────────────────────────────────────────────────────┐
-│                        DEVELOPMENT WORKFLOW                              │
-├─────────────────────────────────────────────────────────────────────────┤
-│                                                                          │
-│   ┌──────────────┐                          ┌──────────────────┐        │
-│   │   DEVELOP    │                          │   FULL TRAINING  │        │
-│   │  (RTX 2070)  │                          │     (AZIZ)       │        │
-│   └──────┬───────┘                          └────────┬─────────┘        │
-│          │                                           │                   │
-│          ▼                                           ▼                   │
-│   ┌──────────────┐      ┌──────────────┐    ┌──────────────────┐        │
-│   │ Write Code   │ ──▶  │   Git Push   │ ──▶│   Git Pull       │        │
-│   └──────────────┘      └──────────────┘    └────────┬─────────┘        │
-│          │                                           │                   │
-│          ▼                                           ▼                   │
-│   ┌──────────────┐                          ┌──────────────────┐        │
-│   │ Test Locally │                          │  Submit PBS Job  │        │
-│   │ (3 qubits,   │                          │  (5+ qubits,     │        │
-│   │  1K episodes)│                          │   50K episodes)  │        │
-│   └──────┬───────┘                          └────────┬─────────┘        │
-│          │                                           │                   │
-│          ▼                                           ▼                   │
-│   ┌──────────────┐                          ┌──────────────────┐        │
-│   │   Debug &    │                          │  Monitor & Wait  │        │
-│   │   Iterate    │                          │                  │        │
-│   └──────────────┘                          └────────┬─────────┘        │
-│                                                      │                   │
-│                                                      ▼                   │
-│                                             ┌──────────────────┐        │
-│                                             │ Analyze Results  │        │
-│                                             │ (Jupyter/Python) │        │
-│                                             └──────────────────┘        │
-│                                                                          │
-└─────────────────────────────────────────────────────────────────────────┘
-```
-
----
-
-## 5. Synchronizing Code Between Local and Aziz
-
-Use Git to keep code synchronized:
-
-```bash
-# On local machine (after making changes)
-git add .
-git commit -m "Implemented SRCPO safety layer"
-git push origin main
-
-# On Aziz (before running experiments)
+git checkout main
 git pull origin main
 ```
 
----
+### Step 2: Local Development (RTX 2070)
 
-## 6. Transferring Results from Aziz to Local
+1.  **Create a new branch** for your feature or bugfix:
+    ```bash
+    git checkout -b feature/my-new-feature
+    ```
+
+2.  **Write and test code** locally using `configs/local_config.yaml`.
+
+3.  **Commit and push** your changes:
+    ```bash
+    git add .
+    git commit -m "feat: Implement new feature"
+    git push --set-upstream origin feature/my-new-feature
+    ```
+
+### Step 3: Run Full Experiment (Aziz or Local)
+
+Run the main training script. This will automatically trigger the feedback script upon completion.
 
 ```bash
-# From your local machine
-scp -r your_username@10.113.16.6:~/qc-drl-framework/results/ ./results/
+# On Aziz (via PBS script)
+qsub scripts/run_experiment.pbs
 
-# Or use rsync for incremental sync
-rsync -avz your_username@10.113.16.6:~/qc-drl-framework/results/ ./results/
+# Or Locally
+python main.py --config configs/experiment_config.yaml
+```
+
+### Step 4: Automated Feedback
+
+After the experiment finishes, the `scripts/record_feedback.py` script will automatically:
+
+1.  Parse the training log.
+2.  Generate a `training_curve.png` plot.
+3.  Create a `report.md` with summary metrics.
+4.  Commit these artifacts to a **new branch** named `results/<experiment_name>`.
+5.  Push the new branch to GitHub.
+
+### Step 5: Review Results
+
+1.  Go to the GitHub repository: [https://github.com/r3d-phd/qc-drl-framework](https://github.com/r3d-phd/qc-drl-framework)
+2.  You will see a notification to **create a pull request** for the new `results/...` branch.
+3.  Create the pull request to review the results.
+4.  You can then merge the results into the `main` branch to archive them, or close the PR if the results are not needed.
+
+---
+
+## 3. Workflow Diagram
+
+```
+┌───────────────────────────────────────────────────────────────────────────┐
+│                           GITHUB-CENTRIC WORKFLOW                           │
+├───────────────────────────────────────────────────────────────────────────┤
+│                                                                           │
+│   ┌──────────────┐      ┌──────────────┐      ┌──────────────────┐        │
+│   │  Local Dev   │ ──▶  │   Git Push   │ ──▶  │  Aziz Training   │        │
+│   │ (RTX 2070)   │      │ (feature/...)│      │   (via PBS)      │        │
+│   └──────┬───────┘      └──────────────┘      └────────┬─────────┘        │
+│          │                                            │                   │
+│          ▼                                            ▼                   │
+│   ┌──────────────┐                          ┌──────────────────┐        │
+│   │  Run Test    │                          │ Experiment Ends  │        │
+│   └──────┬───────┘                          └────────┬─────────┘        │
+│          │                                            │                   │
+│          ▼                                            ▼                   │
+│   ┌──────────────────┐                      ┌──────────────────┐        │
+│   │ Automated        │                      │ Automated        │        │
+│   │ Feedback Script  │                      │ Feedback Script  │        │
+│   └──────┬───────────┘                      └────────┬─────────┘        │
+│          │                                            │                   │
+│          └─────────────────┐   ┌────────────────────┘                   │
+│                            │   │                                        │
+│                            ▼   ▼                                        │
+│                      ┌──────────────────┐                                 │
+│                      │ New Branch       │                                 │
+│                      │ (results/...)    │                                 │
+│                      │ Pushed to GitHub │                                 │
+│                      └────────┬─────────┘                                 │
+│                               │                                           │
+│                               ▼                                           │
+│                      ┌──────────────────┐                                 │
+│                      │ Create Pull      │                                 │
+│                      │ Request & Review │                                 │
+│                      └──────────────────┘                                 │
+│                                                                           │
+└───────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 7. Troubleshooting
+## 4. Best Practices
 
-| Issue | Solution |
-|:---|:---|
-| CUDA out of memory (local) | Reduce `batch_size` or `n_qubits` in config |
-| Job stuck in queue (Aziz) | Check queue status with `qstat -Q` |
-| Dependency conflict | Run `uv pip compile pyproject.toml -o requirements.txt` to regenerate lock file |
-| Slow training (local) | Enable `mixed_precision: true` in config |
-
----
-
-## References
-
-[1]: [uv: An extremely fast Python package installer](https://github.com/astral-sh/uv)
+-   **Always pull before you push.**
+-   **Keep your `main` branch clean.** Use feature branches for development.
+-   **Review results via pull requests.** This keeps a clear history of all experiments.
+-   **Delete merged `results` branches** after review to keep the repository tidy.
